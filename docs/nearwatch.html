@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nearwatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: full-height console. Warnings sidebar on the left, the personal hazard map fills the rest; on phones it stacks map-first. */
+:root{
+  --bg:#edf1f0; --panel:#fbfcfc; --panel-2:#f1f5f4; --fg:#12201e; --muted:#566663; --line:#d5dddb;
+  --accent:#0b6b63; --accent-soft:#d6ebe8; --accent-ink:#ffffff;
+  --advice:#f5c400; --advice-ink:#2c2400; --watch:#ec7a12; --watch-ink:#1f1200; --emerg:#c4122f; --emerg-ink:#ffffff;
+  --clear:#2b7a4b; --clear-soft:#dcefe3;
+  --fire-front:#ff4b1f; --flood:#2f7fd0; --radar-1:#47a65c; --radar-2:#e6c23a; --radar-3:#d8443a;
+  --fdr-1:#3a9b48; --fdr-2:#f2c200; --fdr-3:#ea7a10; --fdr-4:#a8101c;
+  --land-low:#e2e8d6; --land-high:#aeba98; --land-dry:#e0d3ad; --water:#bcd9e8; --water-deep:#8dbad6;
+  --road:#ffffff; --road-casing:#b4b1a2; --river:#4d93c0; --map-ink:#26332f; --halo:#f3f5ef; --grid:rgba(18,32,30,.07);
+  --shadow:0 1px 2px rgba(18,32,30,.08),0 8px 24px rgba(18,32,30,.12);
+  --f-display:'Archivo','Arial Narrow',system-ui,sans-serif;
+  --f-body:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1312; --panel:#111b1a; --panel-2:#16221f; --fg:#e1eae8; --muted:#8fa19d; --line:#243330;
+  --accent:#3cc9b5; --accent-soft:#113833; --accent-ink:#03201c;
+  --advice:#f5c400; --advice-ink:#2c2400; --watch:#f08420; --watch-ink:#1f1200; --emerg:#e0263f; --emerg-ink:#ffffff;
+  --clear:#4bb378; --clear-soft:#12301f;
+  --fire-front:#ff5a2a; --flood:#4c9ce8;
+  --land-low:#18211e; --land-high:#2d3b33; --land-dry:#2b2820; --water:#0f2330; --water-deep:#091a24;
+  --road:#3b4a45; --road-casing:#0d1513; --river:#3d80aa; --map-ink:#cbd8d3; --halo:#0f1816; --grid:rgba(225,234,232,.05);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0b1312; --panel:#111b1a; --panel-2:#16221f; --fg:#e1eae8; --muted:#8fa19d; --line:#243330;
+  --accent:#3cc9b5; --accent-soft:#113833; --accent-ink:#03201c;
+  --advice:#f5c400; --advice-ink:#2c2400; --watch:#f08420; --watch-ink:#1f1200; --emerg:#e0263f; --emerg-ink:#ffffff;
+  --clear:#4bb378; --clear-soft:#12301f;
+  --fire-front:#ff5a2a; --flood:#4c9ce8;
+  --land-low:#18211e; --land-high:#2d3b33; --land-dry:#2b2820; --water:#0f2330; --water-deep:#091a24;
+  --road:#3b4a45; --road-casing:#0d1513; --river:#3d80aa; --map-ink:#cbd8d3; --halo:#0f1816; --grid:rgba(225,234,232,.05);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:600 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-block:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:9px}
+.brand svg{width:28px;height:28px;color:var(--accent)}
+.brand-name{font:800 21px/1 var(--f-display);font-stretch:88%;letter-spacing:-.01em}
+.demo-badge{font:600 11px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:999px;border:1px dashed var(--muted);color:var(--muted)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted)}
+.clock{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+
+.layout{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);padding-bottom:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.mapcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.side{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+@media (min-width:980px){
+  .app{height:100%}
+  .layout{flex:1;min-height:0;grid-template-columns:372px minmax(0,1fr);grid-template-areas:"side map"}
+  .side{grid-area:side;overflow:auto;min-height:0}
+  .mapcol{grid-area:map;min-height:0}
+}
+
+/* Banner */
+.banner{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;width:100%;text-align:left;border:0;border-radius:12px;padding:12px 16px;background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+.banner .b-ic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(0,0,0,.14)}
+.banner .b-ic svg{width:22px;height:22px}
+.banner .b-txt{display:flex;flex-direction:column;min-width:0;flex:1 1 200px}
+.banner .b-tier{font:800 15px/1.1 var(--f-display);font-stretch:85%;letter-spacing:.06em;text-transform:uppercase}
+.banner .b-name{font-weight:600;font-size:14px}
+.banner .b-act{font:700 16px/1.2 var(--f-display);font-stretch:92%}
+.banner .b-count{font:600 14px/1 var(--f-mono);font-variant-numeric:tabular-nums;padding:7px 10px;border-radius:7px;background:rgba(0,0,0,.2);white-space:nowrap}
+.banner .b-more{font-size:12.5px;font-weight:600;opacity:.85;white-space:nowrap}
+.banner.t-emergency{background:var(--emerg);color:var(--emerg-ink)}
+.banner.t-watch{background:var(--watch);color:var(--watch-ink)}
+.banner.t-watch .b-count{background:rgba(0,0,0,.12)}
+.banner.t-advice{background:var(--advice);color:var(--advice-ink)}
+.banner.t-clear{background:var(--clear-soft);color:var(--fg)}
+.banner.t-clear .b-ic{background:var(--clear);color:#fff}
+.banner.t-clear .b-tier{color:var(--clear)}
+.banner.t-emergency .b-ic svg{animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+
+/* Map */
+.mapwrap{position:relative;flex:1;min-height:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--land-low)}
+@media (max-width:979px){.mapwrap{flex:none;height:64vh;min-height:380px}}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
+.grid{fill:none;stroke:var(--grid);stroke-width:1;vector-effect:non-scaling-stroke}
+.coastline{fill:none;stroke:var(--river);stroke-opacity:.6;stroke-width:1.3;vector-effect:non-scaling-stroke}
+.river{fill:none;stroke:var(--river);stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.road-c{fill:none;stroke:var(--road-casing);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.road{fill:none;stroke:var(--road);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.road-c.major{stroke-width:6.5}.road.major{stroke-width:4}
+.outside-mask{fill:var(--bg);fill-opacity:.38;fill-rule:evenodd}
+.ring{fill:none;stroke:var(--map-ink);stroke-opacity:.28;stroke-dasharray:2 5;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.ring-main{fill:none;stroke:var(--accent);stroke-width:2.2;vector-effect:non-scaling-stroke}
+.ring-label,.town,.pin-label,.pin-sub,.you-label,.river-label,.evac-label,.tick-label,.wb-label,.wb-sub,.eye-label,.safe-label{paint-order:stroke;stroke:var(--halo);stroke-linejoin:round}
+.ring-label{font:500 10.5px var(--f-mono);fill:var(--muted);stroke-width:3px}
+.ring-label.main{font-weight:600;fill:var(--accent)}
+.town{font:500 11.5px var(--f-body);fill:var(--map-ink);stroke-width:3px}
+.town.major{font:800 14px var(--f-display);font-stretch:90%;letter-spacing:.01em}
+.town-dot{fill:var(--map-ink);stroke:var(--halo);stroke-width:1.5}
+.river-label{font:italic 500 11px var(--f-body);fill:var(--river);stroke-width:3px}
+.evac-box{fill:var(--clear);stroke:var(--halo);stroke-width:1.5}
+.evac-plus{stroke:#fff;stroke-width:2;stroke-linecap:round}
+.evac-label{font:600 10.5px var(--f-body);fill:var(--clear);stroke-width:3px}
+.you-cell{fill:url(#youHatch);stroke:var(--accent);stroke-width:2.2;vector-effect:non-scaling-stroke;animation:breathe 2.6s ease-in-out infinite}
+.hatch-bg{fill:var(--accent);fill-opacity:.1}
+.hatch-line{stroke:var(--accent);stroke-opacity:.55}
+.you-label{font:700 10.5px var(--f-body);letter-spacing:.09em;fill:var(--accent);stroke-width:3.5px}
+@keyframes breathe{50%{stroke-opacity:.35}}
+
+.hz{cursor:pointer}
+.hz.far,.pin.far{opacity:.42}
+.ember{fill:var(--watch);fill-opacity:.09;stroke:var(--watch);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.burn{fill:var(--emerg);fill-opacity:.3;stroke:var(--emerg);stroke-opacity:.6;stroke-width:1;vector-effect:non-scaling-stroke}
+.front-glow{fill:none;stroke:var(--fire-front);stroke-opacity:.28;stroke-width:11;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.front{fill:none;stroke:var(--fire-front);stroke-width:3;stroke-linecap:round;stroke-dasharray:7 5;vector-effect:non-scaling-stroke;animation:march 1.2s linear infinite}
+@keyframes march{to{stroke-dashoffset:-24}}
+.spot{fill:var(--fire-front);stroke:var(--halo);stroke-width:1;vector-effect:non-scaling-stroke}
+.wind path{fill:none;stroke:var(--map-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.r1{fill:var(--radar-1);fill-opacity:.32}.r2{fill:var(--radar-2);fill-opacity:.45}.r3{fill:var(--radar-3);fill-opacity:.62}
+.track{fill:none;stroke:var(--map-ink);stroke-opacity:.7;stroke-width:1.6;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.track-dot{fill:var(--halo);stroke:var(--map-ink);stroke-width:1.5}
+.tick-label{font:500 10px var(--f-mono);fill:var(--map-ink);stroke-width:3px}
+.surf{fill:none;stroke:var(--advice);stroke-opacity:.55;stroke-linecap:round}
+.surf.t-watch{stroke:var(--watch)}
+
+/* Cyclone */
+.gale{fill:var(--watch);fill-opacity:.06;stroke:var(--watch);stroke-width:1.6;stroke-dasharray:7 5;vector-effect:non-scaling-stroke}
+.destr{fill:var(--emerg);fill-opacity:.13;stroke:var(--emerg);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.cy-past{fill:none;stroke:var(--map-ink);stroke-opacity:.55;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.cy-arm{fill:none;stroke:var(--map-ink);stroke-opacity:.13;stroke-width:3.4;stroke-linecap:round}
+.cy-spin{animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.eyewall{fill:none;stroke:var(--emerg);stroke-opacity:.38;stroke-width:7}
+.eye{fill:var(--halo);fill-opacity:.55;stroke:var(--map-ink);stroke-opacity:.5;stroke-dasharray:3 3;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.eye-label{font:800 11px var(--f-display);letter-spacing:.14em;fill:var(--map-ink);stroke-width:3px}
+.wb-bg{fill:var(--panel);stroke:var(--emerg);stroke-width:2}
+.wb-bg.calm{stroke:var(--clear)}
+.wb-arrow{fill:none;stroke:var(--fg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.wb-calm{fill:var(--clear)}
+.wb-label{font:700 12.5px var(--f-mono);fill:var(--fg);stroke-width:3.5px}
+.wb-sub{font:500 10.5px var(--f-body);fill:var(--muted);stroke-width:3.5px}
+
+/* Tsunami */
+.tz-zone{fill:var(--emerg);fill-opacity:.16;stroke:var(--emerg);stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.tz-zone.flooded{fill:var(--flood);fill-opacity:.5;stroke:var(--flood)}
+.tz-front-halo{fill:none;stroke:var(--halo);stroke-opacity:.8;stroke-width:8;vector-effect:non-scaling-stroke}
+.tz-front{fill:none;stroke:var(--flood);stroke-width:3.5;vector-effect:non-scaling-stroke}
+.tz-ring{fill:none;stroke:var(--flood);stroke-width:1.8;vector-effect:non-scaling-stroke}
+.route{fill:none;stroke:var(--clear);stroke-width:3.5;stroke-dasharray:1 7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.safe-bg{fill:var(--clear);stroke:var(--halo);stroke-width:2.5}
+.safe-ic{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.safe-label{font:700 12px var(--f-body);fill:var(--clear);stroke-width:3.5px}
+
+.pin{cursor:pointer}
+.pin-bg{stroke:var(--halo);stroke-width:2.5}
+.pin-ic{fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.pin.t-advice .pin-bg{fill:var(--advice)}.pin.t-advice .pin-ic{stroke:var(--advice-ink)}
+.pin.t-watch .pin-bg{fill:var(--watch)}.pin.t-watch .pin-ic{stroke:var(--watch-ink)}
+.pin.t-emergency .pin-bg{fill:var(--emerg)}.pin.t-emergency .pin-ic{stroke:var(--emerg-ink)}
+.pin.sel .pin-bg{stroke:var(--fg);stroke-width:3}
+.pin-pulse{fill:none;stroke:var(--emerg);stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
+.pin-label{font:700 12px var(--f-body);fill:var(--map-ink);stroke-width:3.5px}
+.pin-sub{font:500 10.5px var(--f-body);fill:var(--muted);stroke-width:3.5px}
+
+.map-ui{position:absolute;pointer-events:none}
+.compass{top:12px;left:12px;width:38px;height:38px;border-radius:50%;background:var(--panel);box-shadow:var(--shadow);display:grid;place-items:center}
+.compass svg{width:30px;height:30px}
+.areachips{top:12px;left:60px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.areachip{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:999px;border:0;font-size:12px;font-weight:600;box-shadow:var(--shadow)}
+.areachip svg{width:16px;height:16px}
+.areachip.t-advice{background:var(--advice);color:var(--advice-ink)}
+.areachip.t-watch{background:var(--watch);color:var(--watch-ink)}
+.areachip.t-emergency{background:var(--emerg);color:var(--emerg-ink)}
+.scalebar{left:12px;bottom:12px;padding:6px 9px;border-radius:8px;background:var(--panel);box-shadow:var(--shadow);font:500 11px var(--f-mono);display:flex;flex-direction:column;gap:4px}
+.scalebar i{display:block;height:5px;border:2px solid var(--fg);border-top:0}
+.legend{right:12px;bottom:12px;padding:8px 10px;border-radius:8px;background:var(--panel);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;font-size:11.5px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend b{width:11px;height:11px;border-radius:50%;display:inline-block}
+.legend .you-key{width:11px;height:11px;border-radius:2px;border:2px solid var(--accent);background:var(--accent-soft)}
+
+.toasts{position:absolute;top:12px;right:12px;width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;z-index:5}
+.toast{display:flex;flex-direction:column;gap:3px;text-align:left;border:0;padding:11px 13px 12px;border-radius:14px;background:var(--panel);color:var(--fg);box-shadow:var(--shadow);animation:slide .35s cubic-bezier(.2,.8,.2,1)}
+.toast.out{opacity:0;transform:translateY(-6px);transition:.35s}
+.toast-app{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.toast-app svg{width:14px;height:14px;color:var(--accent)}
+.toast-title{font:700 14px/1.25 var(--f-body)}
+.toast-title em{font-style:normal;padding:1px 6px;border-radius:4px;margin-right:5px;font:800 11px/1.5 var(--f-display);letter-spacing:.05em;text-transform:uppercase;font-stretch:88%}
+.toast.t-advice em{background:var(--advice);color:var(--advice-ink)}
+.toast.t-watch em{background:var(--watch);color:var(--watch-ink)}
+.toast.t-emergency em{background:var(--emerg);color:var(--emerg-ink)}
+.toast-body{font-size:13px;color:var(--muted)}
+@keyframes slide{from{opacity:0;transform:translateY(-10px)}}
+
+/* Timeline */
+.timeline{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.play{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.play svg{width:18px;height:18px}
+.snd{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel-2);display:grid;place-items:center;color:var(--muted)}
+.snd svg{width:17px;height:17px}
+.tl-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tl-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tl-label{font-size:12.5px;color:var(--muted)}
+.tl-label b{color:var(--fg);font-weight:600}
+.tl-time{font:600 13px var(--f-mono)}
+.tl-track{position:relative;height:22px}
+.tl-track input{position:absolute;inset:0;width:100%;margin:0;accent-color:var(--accent);background:transparent}
+.tl-ticks{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}
+.tl-ticks i{position:absolute;top:1px;width:4px;height:7px;border-radius:2px;transform:translateX(-50%)}
+.tl-ticks i.t-advice{background:var(--advice)}.tl-ticks i.t-watch{background:var(--watch)}.tl-ticks i.t-emergency{background:var(--emerg)}
+.tl-ticks i.ph{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--fg)}
+.tl-ends{display:flex;justify-content:space-between;font:500 10.5px var(--f-mono);color:var(--muted)}
+
+/* Sidebar */
+.sec{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.sec:last-child{border-bottom:0}
+.loc-name{font:800 26px/1.05 var(--f-display);font-stretch:85%;letter-spacing:-.01em}
+.loc-region{color:var(--muted);font-size:13px}
+.area-select{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:13px}
+.field-head output{font:600 13px var(--f-mono);color:var(--accent)}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:6px 4px;font-size:12.5px;line-height:1.2;color:var(--muted)}
+.seg button small{display:block;font-size:10.5px;opacity:.85}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.privacy{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45}
+.privacy svg{flex:none;width:18px;height:18px;color:var(--accent);margin-top:1px}
+.privacy code{font:500 12px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.sec.fdr{flex-direction:row;gap:14px;align-items:center}
+.fdr svg{flex:none;width:104px;height:60px}
+.fdr-level{display:inline-block;font:800 15px/1 var(--f-display);font-stretch:85%;letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:5px;margin:5px 0 4px}
+.fdr-msg{font-size:12.5px;color:var(--muted)}
+.tfb{display:inline-block;margin-top:6px;font:700 11px var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--emerg);border:1.5px solid var(--emerg);border-radius:5px;padding:3px 6px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;color:var(--muted)}
+.chip svg{width:15px;height:15px}
+.chip[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:600}
+
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sec-title{font:700 15px var(--f-display);font-stretch:92%}
+.count{font:600 12px var(--f-mono);color:var(--muted)}
+.alerts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.alert{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:11px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:11px;padding:10px}
+.alert:hover{border-color:var(--muted)}
+.alert.far{opacity:.7}
+.a-ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.a-ic svg{width:20px;height:20px}
+.a-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.a-name{font-weight:700;font-size:14px;line-height:1.2}
+.a-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.a-meta .mono{font-size:11.5px}
+.a-act{font-size:12.5px}
+.a-go svg{width:16px;height:16px;color:var(--muted)}
+.tier-chip{display:inline-block;font:800 10.5px/1 var(--f-display);font-stretch:88%;letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:4px}
+.t-advice.tier-chip,.fdr-level.l-2{background:var(--advice);color:var(--advice-ink)}
+.t-watch.tier-chip{background:var(--watch);color:var(--watch-ink)}
+.t-emergency.tier-chip{background:var(--emerg);color:var(--emerg-ink)}
+.fdr-level.l-1{background:var(--fdr-1);color:#fff}.fdr-level.l-3{background:var(--fdr-3);color:#1f1200}.fdr-level.l-4{background:var(--fdr-4);color:#fff}
+.empty{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:11px;background:var(--clear-soft);font-size:13px}
+.empty svg{flex:none;width:20px;height:20px;color:var(--clear)}
+.subhead{font-size:12px;font-weight:600;color:var(--muted);margin-top:6px}
+.hidden-note{font-size:12px;color:var(--muted)}
+
+/* Detail */
+.back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:4px 0;color:var(--accent);font-weight:600;font-size:13px}
+.back svg{width:16px;height:16px}
+.d-head{border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.d-head.t-emergency{background:var(--emerg);color:var(--emerg-ink)}
+.d-head.t-watch{background:var(--watch);color:var(--watch-ink)}
+.d-head.t-advice{background:var(--advice);color:var(--advice-ink)}
+.d-tier{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:800 13px/1.1 var(--f-display);font-stretch:85%;letter-spacing:.07em;text-transform:uppercase}
+.d-warn{font:600 11.5px var(--f-body);letter-spacing:.02em;text-transform:none;opacity:.85}
+.d-act{font:800 24px/1.05 var(--f-display);font-stretch:85%;text-wrap:balance}
+.d-count{align-self:flex-start;font:600 13px/1 var(--f-mono);font-variant-numeric:tabular-nums;padding:6px 9px;border-radius:6px;background:rgba(0,0,0,.2)}
+.d-name{display:flex;align-items:center;gap:9px;margin:0;font:800 20px/1.15 var(--f-display);font-stretch:90%;text-wrap:balance}
+.d-name svg{flex:none;width:22px;height:22px}
+.d-dist{font-size:12.5px;color:var(--muted)}
+.d-status{margin:0;font-size:14px;line-height:1.5}
+.d-far{font-size:12.5px;padding:9px 11px;border-radius:9px;background:var(--panel-2);border:1px dashed var(--line);color:var(--muted)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0;font-size:13px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600}
+.d-h3{margin:4px 0 0;font:700 14px var(--f-display);font-stretch:92%}
+.todo{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.updates{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:13px}
+.updates li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px}
+.updates time{font:500 12px var(--f-mono);color:var(--muted);padding-top:1px}
+.updates .up{font-weight:700}
+.d-src{font-size:11.5px;color:var(--muted);margin:0}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke-opacity=".35"/><circle cx="14" cy="14" r="7.5" stroke-opacity=".65"/><rect x="11" y="11" width="6" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M21.5 4.5l3 3" stroke-linecap="round"/></svg>
+      <span class="brand-name">Nearwatch</span>
+    </div>
+    <span class="demo-badge">Concept demo · simulated data</span>
+    <div class="top-right"><span class="clock" id="clock"></span></div>
+  </header>
+
+  <main class="layout">
+    <section class="mapcol" aria-label="Map">
+      <button class="banner" id="banner" type="button"></button>
+      <div class="mapwrap" id="mapwrap">
+        <svg id="map" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of current hazards around your area" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="youHatch" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="rotate(45)">
+              <rect class="hatch-bg" id="hatchBg" width="1" height="1"/>
+              <line class="hatch-line" id="hatchLine" x1="0" y1="0" x2="0" y2="1"/>
+            </pattern>
+          </defs>
+          <image id="terrain" x="-200" y="-200" width="400" height="400" preserveAspectRatio="none"/>
+          <g id="gGrid"></g>
+          <g id="gBase"></g>
+          <g id="gHaz"></g>
+          <g id="gRings"></g>
+          <g id="gYou"></g>
+          <g id="gTowns"></g>
+          <g id="gPins"></g>
+        </svg>
+        <div class="map-ui compass" aria-hidden="true">
+          <svg viewBox="0 0 30 30"><path d="M15 4l4 11h-8z" fill="var(--emerg)"/><path d="M15 26l-4-11h8z" fill="var(--muted)"/></svg>
+        </div>
+        <div class="map-ui areachips" id="areaChips"></div>
+        <div class="map-ui scalebar" aria-hidden="true"><span id="scaleLabel">10 km</span><i id="scaleBar"></i></div>
+        <div class="map-ui legend" aria-hidden="true">
+          <span><b style="background:var(--advice)"></b>Advice</span>
+          <span><b style="background:var(--watch)"></b>Watch and Act</span>
+          <span><b style="background:var(--emerg)"></b>Emergency Warning</span>
+          <span><i class="you-key"></i>Your area</span>
+        </div>
+        <div class="toasts" id="toasts" aria-live="polite"></div>
+      </div>
+      <div class="timeline">
+        <button class="play" id="play" type="button" aria-label="Play the scenario"></button>
+        <div class="tl-body">
+          <div class="tl-top"><span class="tl-label" id="tlLabel"></span><span class="tl-time" id="tlTime"></span></div>
+          <div class="tl-track">
+            <div class="tl-ticks" id="tlTicks"></div>
+            <input type="range" id="scrub" min="0" max="1000" value="400" aria-label="Scenario time">
+          </div>
+          <div class="tl-ends"><span id="tlStart"></span><span id="tlEnd"></span></div>
+        </div>
+        <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Alert sounds on"></button>
+      </div>
+    </section>
+
+    <aside class="side" id="side" aria-label="Your warnings">
+      <div id="listView">
+        <section class="sec">
+          <div>
+            <div class="eyebrow">Watching</div>
+            <div class="loc-name" id="locName"></div>
+            <div class="loc-region" id="locRegion"></div>
+          </div>
+          <label class="sr-only" for="area">Demo area</label>
+          <select class="area-select" id="area">
+            <option value="bushfire">Wattle Creek, NSW · bushfire</option>
+            <option value="cyclone">Gidgee Bay, QLD · cyclone</option>
+            <option value="tsunami">Merrin Heads, NSW · tsunami</option>
+          </select>
+          <div class="field">
+            <div class="field-head"><label for="radius">Alert me within</label><output id="radiusOut" for="radius"></output></div>
+            <input type="range" id="radius" min="10" max="60" step="5" value="30">
+          </div>
+          <div class="field">
+            <div class="field-head"><span id="precLabel">Share my location as</span></div>
+            <div class="seg" role="group" aria-labelledby="precLabel" id="prec">
+              <button type="button" data-cell="1">Neighbourhood<small>1 km cell</small></button>
+              <button type="button" data-cell="5">Suburb<small>5 km cell</small></button>
+              <button type="button" data-cell="10">District<small>10 km cell</small></button>
+            </div>
+          </div>
+          <div class="privacy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <div>Your exact position stays on this device. Nearwatch only receives the grid cell you are in: <code id="cellCode"></code></div>
+          </div>
+        </section>
+
+        <section class="sec fdr" id="fdr"></section>
+
+        <section class="sec">
+          <div class="eyebrow">Alert me about</div>
+          <div class="chips" id="chips"></div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-title" id="listTitle">Warnings near you</span><span class="count" id="count"></span></div>
+          <ul class="alerts" id="alertList"></ul>
+          <div class="subhead" id="outsideHead"></div>
+          <ul class="alerts" id="outsideList"></ul>
+          <div class="hidden-note" id="hiddenNote"></div>
+        </section>
+      </div>
+      <div id="detailView" class="sec" hidden></div>
+    </aside>
+  </main>
+</div>
+
+<script src="nearwatch-sounds.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t);
+const F = n => +n.toFixed(2);
+const norm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+// Map coordinates are km from the centre of the user's area: x east, y south.
+const bearing16 = ([x, y]) => DIRS[Math.round(((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360) / 22.5) % 16];
+
+const TIER_RANK = { advice: 1, watch: 2, emergency: 3 };
+const TIER_NAME = { advice: 'Advice', watch: 'Watch and Act', emergency: 'Emergency Warning' };
+const TIER_SOUND = { advice: 'ping', watch: 'chime', emergency: 'siren' };
+const HAZARDS = [
+  ['fire', 'Bushfire'], ['flood', 'Flood'], ['storm', 'Storm'], ['cyclone', 'Cyclone'],
+  ['heat', 'Heatwave'], ['coast', 'Coastal'], ['quake', 'Earthquake'], ['tsunami', 'Tsunami']
+];
+
+const ICON_PATHS = {
+  fire: '<path d="M12 3c.5 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2.2 1.2-3.8 2.5-4.8-.1 1.9.6 3.2 1.8 3.8C11 9.5 11.2 6 12 3z"/>',
+  flood: '<path d="M3 8c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0M3 13c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0M3 18c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0"/>',
+  storm: '<path d="M17.5 15.5h.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.4A3.5 3.5 0 0 0 7 15.5h1"/><path d="M13 12l-3 5h4l-3 5"/>',
+  cyclone: '<circle cx="12" cy="12" r="2.2"/><path d="M5 9.5C6.5 5 11 3.5 15.5 4.5M19 14.5c-1.5 4.5-6 6-10.5 5M9.8 12C8 9 9 6.8 12 6M14.2 12c1.8 3 .8 5.2-2.2 6"/>',
+  heat: '<path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>',
+  coast: '<path d="M2 16c2.5 0 3.5-2 6-2s3.5 2 6 2 3.5-2 6-2M3 20c2.5 0 3.5-1.5 6-1.5s3.5 1.5 6 1.5 3.5-1.5 6-1.5"/><path d="M5 12c1-4.5 5.5-7 10-5.5-2 .5-3 2-2.5 3.5"/>',
+  quake: '<path d="M2 12h4l2-6 3 12 3-9 2 5 1.5-2H22"/>',
+  tsunami: '<path d="M2 18c2.5 0 3.5-1.6 5.5-1.6S10.5 18 13 18s3.5-1.6 5.5-1.6S21 18 22 18"/><path d="M3 13.5C4 7.5 9 4 14.5 5.2c-2.6.9-3.8 3-3 5 .8 1.8 3 2.1 4.3 1"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>',
+  pause: '<path d="M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z" fill="currentColor"/>',
+  replay: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 10"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  logo: '<circle cx="12" cy="12" r="10" stroke-opacity=".4"/><circle cx="12" cy="12" r="6" stroke-opacity=".7"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" stroke="none"/>'
+};
+const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
+
+/* ---------- geometry ---------- */
+function smoothPath(pts, closed = false) {
+  if (pts.length < 2) return '';
+  const p = closed ? [pts[pts.length - 1], ...pts, pts[0], pts[1]] : [pts[0], ...pts, pts[pts.length - 1]];
+  let d = `M${F(p[1][0])},${F(p[1][1])}`;
+  for (let i = 1; i < p.length - 2; i++) {
+    const [p0, p1, p2, p3] = [p[i - 1], p[i], p[i + 1], p[i + 2]];
+    d += `C${F(p1[0] + (p2[0] - p0[0]) / 6)},${F(p1[1] + (p2[1] - p0[1]) / 6)} ${F(p2[0] - (p3[0] - p1[0]) / 6)},${F(p2[1] - (p3[1] - p1[1]) / 6)} ${F(p2[0])},${F(p2[1])}`;
+  }
+  return closed ? d + 'Z' : d;
+}
+function pointInPoly([px, py], pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function nearestOnLine(pts) {
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = clamp((-a[0] * dx - a[1] * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(q[0], q[1]);
+    if (d < bestD) { bestD = d; best = q; }
+  }
+  return { pt: best, d: bestD };
+}
+// Distance from the centre of the user's area to the nearest edge of a hazard.
+function measure(geom) {
+  switch (geom.type) {
+    case 'area': return { d: 0, covers: true, area: true };
+    case 'poly': {
+      if (pointInPoly([0, 0], geom.pts)) return { d: 0, covers: true };
+      const r = nearestOnLine([...geom.pts, geom.pts[0]]);
+      return { d: r.d, pt: r.pt };
+    }
+    case 'circle': {
+      const c = Math.hypot(geom.c[0], geom.c[1]);
+      if (c <= geom.r) return { d: 0, covers: true };
+      const s = 1 - geom.r / c;
+      return { d: c - geom.r, pt: [geom.c[0] * s, geom.c[1] * s] };
+    }
+    case 'line': {
+      const r = nearestOnLine(geom.pts), d = Math.max(0, r.d - (geom.w || 0) / 2);
+      return { d, pt: r.pt, covers: d === 0 };
+    }
+  }
+}
+function polyArea(pts) {
+  let a = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
+  return Math.abs(a / 2);
+}
+const centroid = pts => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+
+// A wind-driven fire grows as a lopsided ellipse from its ignition point; the wobble is seeded so the shape grows smoothly.
+function firePerimeter(o, u, L, W, seed, n = 56) {
+  const v = [-u[1], u[0]], a = L / 2;
+  const cx = o[0] + u[0] * a * 0.95, cy = o[1] + u[1] * a * 0.95;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const th = i / n * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+    const wob = 1 + 0.09 * Math.sin(3 * th + seed) + 0.06 * Math.sin(7 * th + seed * 1.7) + 0.035 * Math.sin(13 * th + seed * 2.3);
+    const lx = a * c * wob, ly = (W / 2) * (0.78 + 0.32 * c) * s * wob;
+    pts.push([cx + u[0] * lx + v[0] * ly, cy + u[1] * lx + v[1] * ly]);
+  }
+  return pts;
+}
+function fireFront(pts) {
+  const n = pts.length, k = Math.floor(n * 0.2), front = [];
+  for (let j = -k; j <= k; j++) front.push(pts[(j + n) % n]);
+  return front;
+}
+
+/* ---------- time ---------- */
+const clockMin = (sc, t) => sc.clockStart + t * sc.span;
+function hhmm(min) {
+  min = Math.round(min);
+  const day = Math.floor(min / 1440), m = ((min % 1440) + 1440) % 1440;
+  const s = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  return day > 0 ? s + ' tomorrow' : s;
+}
+const animDelay = (now, periodMs) => `animation-delay:-${(now % periodMs) / 1000}s`;
+
+/* ---------- bushfire drawing ---------- */
+function drawFire(o, u, L, W, seed, pts, k, withSpots, now) {
+  const ember = firePerimeter(o, u, L + 4.5, W + 3, seed);
+  const front = smoothPath(fireFront(pts));
+  const v = [-u[1], u[0]];
+  let spots = '';
+  if (withSpots) {
+    const H = [o[0] + u[0] * L, o[1] + u[1] * L];
+    [[1.9, 1.4, .5], [3.1, -0.8, .42], [2.4, -2.3, .32]].forEach(([a, b, r]) => {
+      spots += `<circle class="spot" cx="${F(H[0] + u[0] * a + v[0] * b)}" cy="${F(H[1] + u[1] * a + v[1] * b)}" r="${r}"/>`;
+    });
+  }
+  const w = [o[0] - u[0] * 4, o[1] - u[1] * 4], deg = Math.atan2(u[1], u[0]) * 180 / Math.PI;
+  return `<path class="ember" d="${smoothPath(ember, true)}"/>
+    <path class="burn" d="${smoothPath(pts, true)}"/>
+    <path class="front-glow" d="${front}"/>
+    <path class="front" d="${front}" style="${animDelay(now, 1200)}"/>${spots}
+    <g class="wind" transform="translate(${F(w[0])},${F(w[1])}) rotate(${F(deg)}) scale(${k})"><path d="M-16 0H10M3 -7l8 7-8 7"/></g>`;
+}
+
+const FIRE_COPY = {
+  advice: {
+    action: 'Stay up to date',
+    status: 'A bushfire is burning near Bellbird Ridge. There is no immediate threat to Wattle Creek, but conditions can change quickly today.',
+    todo: ['Read your bushfire survival plan and decide your trigger to leave', 'Keep this app and local radio on for updates', 'Keep your phone charged']
+  },
+  watch: {
+    action: 'Prepare to leave',
+    status: 'The fire is spreading south-east toward Wattle Creek under strong north-westerly winds. Conditions are changing and you need to act.',
+    todo: ['Leaving early is the safest option. Decide now where you will go', 'Move pets and livestock to a safe place', 'Pack medication, documents, water and phone chargers', 'Only stay if your property is well prepared and you can defend it']
+  },
+  emergency: {
+    action: 'Leave now if the path is clear',
+    status: 'The fire front is approaching Wattle Creek and spot fires are starting ahead of it. You are in danger.',
+    todo: ['Leave now if the path is clear. Go to the Showground evacuation centre or a safe place well away from the fire', 'If you cannot leave, shelter in a solid building away from the fire front', 'Do not drive through smoke or flames', 'Call 000 if your life is at risk']
+  }
+};
+
+/* ---------- cyclone model ---------- */
+// The cyclone moves in a straight line at 120 km per scenario unit (15 km/h over 8 hours) and its centre passes over the user's area at CY.tc.
+const CY = { tc: .55, vel: [-93.7, 75], eye: 7, core: 40, gales: 90 };
+const cyPos = t => [CY.vel[0] * (t - CY.tc), CY.vel[1] * (t - CY.tc)];
+const cySpeed = Math.hypot(CY.vel[0], CY.vel[1]);
+function cycloneWindAtUser(p) {
+  const dc = Math.hypot(p[0], p[1]);
+  // Southern-hemisphere cyclones turn clockwise, so the flow at the user is the user's offset from the centre rotated a quarter turn.
+  const flow = [p[1], -p[0]];
+  let speed;
+  if (dc < CY.eye * .75) speed = 25;
+  else if (dc < CY.eye) speed = 25 + (dc - CY.eye * .75) / (CY.eye * .25) * 205;
+  else if (dc < 15) speed = 230;
+  else speed = 230 * Math.pow(15 / dc, .7);
+  return { speed: Math.round(speed / 5) * 5, flow, from: bearing16([-flow[0], -flow[1]]), calm: dc < CY.eye * .75 };
+}
+const SHELTER_TODO = ['Stay in your shelter room, away from windows', 'If the building starts to break up, shelter under a mattress or a strong table', 'Do not go outside for any reason', 'Call 000 if your life is in danger'];
+
+/* ---------- tsunami model ---------- */
+// The earthquake happens at TS.quake; the wave front spreads from the epicentre at TS.speed km per minute.
+const TS = { epi: [40, 15], speed: 1.6, quake: .1, warn: 1 / 6, safe: [-6, -1], route: [[2.4, .7], [0, .2], [-3, -.4], [-6, -1]] };
+function tsunamiZone(sc) {
+  if (sc.zone) return sc.zone;
+  const zone = [];
+  for (let y = -40; y <= 40; y += 2) zone.push([sc.coastX(y) + .3, y]);
+  for (let y = 40; y >= -40; y -= 2) zone.push([sc.coastX(y) - (2 + 3.2 * Math.exp(-((y / 6) ** 2))), y]);
+  return (sc.zone = zone);
+}
+function seaPath(sc) {
+  const pts = [];
+  for (let y = -200; y <= 200; y += 2) pts.push(`${F(sc.coastX(y))},${y}`);
+  return `M${pts.join('L')}L300,200L300,-200Z`;
+}
+
+/* ---------- scenarios ---------- */
+const SCENARIOS = {
+  bushfire: {
+    name: 'Wattle Creek', region: 'Northern Tablelands, NSW', lat: -30.517, lon: 151.664, tz: 'AEDT',
+    story: 'Saturday afternoon, extreme fire danger', day: 'Sat 28 Nov', seed: 11, dry: 0.18, coastX: null,
+    clockStart: 14 * 60, span: 120, t0: 0.42, playSecs: 40, fdr: 3, fireBan: true,
+    towns: [
+      { n: 'Wattle Creek', p: [0, 0], major: true }, { n: 'Bellbird', p: [-25, -18] }, { n: 'Tarrawong', p: [22, 23] },
+      { n: 'Corella Flat', p: [-31, 17] }, { n: 'Ironbark', p: [27, -21] }, { n: 'Gidley', p: [-6, -33] }
+    ],
+    roads: [
+      { pts: [[-95, -62], [-55, -40], [-25, -18], [-11, -7], [0, 0], [10, 10], [22, 23], [46, 40], [95, 64]], major: true },
+      { pts: [[0, 0], [12, -8], [27, -21], [70, -48]] },
+      { pts: [[0, 0], [-14, 7], [-31, 17], [-80, 32]] },
+      { pts: [[-25, -18], [-12, -26], [-6, -33], [0, -80]] }
+    ],
+    rivers: [{ n: 'Bellbird Creek', pts: [[-90, -8], [-60, -4], [-38, 2], [-22, 8], [-9, 13], [5, 15], [18, 26], [40, 38], [90, 52]], labelAt: [-40, 4] }],
+    places: [{ n: 'Evacuation centre', p: [7, 8] }],
+    events: [
+      {
+        id: 'bellbird', hazard: 'fire', name: 'Bellbird Ridge fire', agency: 'State fire service',
+        notes: [
+          { t: 0, x: 'Fire reported off Bellbird Ridge Road' },
+          { t: .12, x: 'Water-bombing aircraft and four crews on scene' },
+          { t: .3, x: 'Fire has crossed Highway 15 and is spreading south-east' },
+          { t: .56, x: 'Spot fires reported up to 3 km ahead of the main fire' },
+          { t: .78, x: 'Highway 15 closed between Bellbird and Wattle Creek' }
+        ],
+        at(t, sc) {
+          const o = [-21, -13], u = norm(21, 14), L = 3 + 19 * t, W = 1.4 + 6.4 * t;
+          const pts = firePerimeter(o, u, L, W, 1.3), geom = { type: 'poly', pts }, m = measure(geom);
+          const tier = m.d > 18 ? 'advice' : m.d > 9 ? 'watch' : 'emergency';
+          const ha = Math.round(polyArea(pts) * 100);
+          const eta = m.d > 0.5 ? hhmm(clockMin(sc, t) + m.d / 9.5 * 60) : null;
+          return {
+            tier, geom, m, ...FIRE_COPY[tier], pin: centroid(pts),
+            warn: { advice: 'Bushfire advice', watch: 'Bushfire watch and act', emergency: 'Bushfire emergency warning' }[tier],
+            facts: [['Status', 'Out of control'], ['Size', ha.toLocaleString('en-AU') + ' ha'], ['Spreading', 'South-east, about 9 km/h'],
+              ['Wind', 'North-west 45–60 km/h, gusts to 80'], eta && ['Could reach your area', `around ${eta} at the current rate`]].filter(Boolean),
+            draw: (k, now) => drawFire(o, u, L, W, 1.3, pts, k, t > .55, now)
+          };
+        }
+      },
+      {
+        id: 'tarrawong', hazard: 'fire', name: 'Tarrawong Road grassfire', agency: 'State fire service',
+        notes: [{ t: 0, x: 'Grassfire reported in paddocks off Tarrawong Road' }, { t: .35, x: 'Crews have contained the fire to two paddocks' }],
+        at(t) {
+          const o = [17, 19], u = norm(1, .3), L = 1.6 + .8 * Math.min(t, .35) / .35, W = 1.1;
+          const pts = firePerimeter(o, u, L, W, 4), geom = { type: 'poly', pts }, m = measure(geom);
+          const ha = Math.round(polyArea(pts) * 100);
+          return {
+            tier: 'advice', geom, m, pin: centroid(pts), warn: 'Bushfire advice', action: 'No action needed',
+            status: t < .35 ? 'Firefighters are working to control a grassfire off Tarrawong Road. There is no threat to homes.' : 'The grassfire is contained. Crews will stay on scene to black out hot spots.',
+            todo: ['Stay up to date in case the situation changes', 'Expect smoke near Tarrawong Road'],
+            facts: [['Status', t < .35 ? 'Being controlled' : 'Contained'], ['Size', ha + ' ha']],
+            draw: (k, now) => `<path class="burn" d="${smoothPath(pts, true)}"/>${t < .35 ? `<path class="front" d="${smoothPath(fireFront(pts))}" style="${animDelay(now, 1200)}"/>` : ''}`
+          };
+        }
+      },
+      {
+        id: 'storm', hazard: 'storm', name: 'Severe thunderstorm', agency: 'Weather bureau',
+        notes: [{ t: 0, x: 'Severe thunderstorms detected west of Corella Flat' }, { t: .5, x: 'Radar shows the storm strengthening as it tracks east-north-east' }],
+        at(t, sc) {
+          const p0 = [-62, 38], V = [60, -26], p = [p0[0] + V[0] * t, p0[1] + V[1] * t];
+          const geom = { type: 'circle', c: p, r: 7.5 }, m = measure(geom);
+          const hrs = sc.span / 60, vh = [V[0] / hrs, V[1] / hrs], sp = Math.hypot(vh[0], vh[1]);
+          const tc = -(p[0] * vh[0] + p[1] * vh[1]) / (sp * sp), cp = [p[0] + vh[0] * tc, p[1] + vh[1] * tc], dmin = Math.hypot(cp[0], cp[1]);
+          const eta = tc > 0 && dmin < 16 ? `around ${hhmm(clockMin(sc, t) + tc * 60)}, about ${Math.round(dmin)} km ${bearing16(cp)} of you` : null;
+          const deg = Math.atan2(V[1], V[0]) * 180 / Math.PI;
+          return {
+            tier: 'watch', geom, m, pin: p, warn: 'Severe thunderstorm warning', action: 'Get ready to shelter',
+            status: 'A severe thunderstorm is moving east-north-east. It is likely to bring large hail, damaging winds and heavy rain.',
+            todo: ['Move cars under cover or away from trees', 'Secure or put away loose outdoor items', 'Stay indoors and away from windows while the storm passes', 'Never drive, walk or ride through flood water'],
+            facts: [['Hazards', 'Hail to 4 cm, wind gusts 90+ km/h'], ['Moving', `East-north-east at ${Math.round(sp)} km/h`], eta && ['Closest to you', eta]].filter(Boolean),
+            draw: (k) => {
+              const a = [p[0] + vh[0] * .5, p[1] + vh[1] * .5], b = [p[0] + vh[0], p[1] + vh[1]];
+              const tick = (q, txt) => `<g transform="translate(${F(q[0])},${F(q[1])}) scale(${k})"><circle class="track-dot" r="4"/><text class="tick-label" x="8" y="-6">${txt}</text></g>`;
+              return `<g transform="translate(${F(p[0])},${F(p[1])}) rotate(${F(deg)})"><ellipse class="r1" rx="8" ry="5.6"/><ellipse class="r2" cx="1" rx="5" ry="3.5"/><ellipse class="r3" cx="1.8" rx="2.4" ry="1.7"/></g>
+                <path class="track" d="M${F(p[0])},${F(p[1])}L${F(b[0])},${F(b[1])}"/>${tick(a, '+30 min')}${tick(b, '+60 min')}`;
+            }
+          };
+        }
+      },
+      {
+        id: 'heat', hazard: 'heat', name: 'Severe heatwave', agency: 'Weather bureau',
+        notes: [{ t: 0, x: 'Severe heatwave conditions continue across the Tablelands' }],
+        at() {
+          return {
+            tier: 'advice', geom: { type: 'area' }, warn: 'Heatwave warning', action: 'Keep cool and check on others',
+            status: 'Severe heatwave conditions are expected to continue until Monday.',
+            todo: ['Drink water regularly, even if you are not thirsty', 'Stay out of the sun between 11 am and 5 pm', 'Check on older neighbours, babies and anyone unwell'],
+            facts: [['Today', 'Max 41°C'], ['Tonight', 'Min 26°C'], ['Until', 'Monday evening']]
+          };
+        }
+      }
+    ]
+  },
+
+  cyclone: {
+    name: 'Gidgee Bay', region: 'Central Queensland coast', lat: -21.14, lon: 149.18, tz: 'AEST',
+    story: 'Sunday evening, Severe Cyclone Ilse crosses the coast', day: 'Sun 29 Nov', seed: 29, dry: 0,
+    coastX: y => 14 + 5 * Math.sin(y / 14) + 2.5 * Math.sin(y / 5.3 + 1.3),
+    clockStart: 14 * 60, span: 480, t0: 0.15, playSecs: 55, fdr: null, fireBan: false,
+    towns: [
+      { n: 'Gidgee Bay', p: [0, 0], major: true }, { n: 'Bowen Crossing', p: [-16, -10] }, { n: 'Palm Point', p: [3, -23] },
+      { n: 'Koorana', p: [-28, 15] }, { n: 'Mirri Creek', p: [8, 25] }
+    ],
+    roads: [
+      { pts: [[6, -90], [5, -50], [3, -23], [1, -9], [0, 0], [3, 12], [8, 25], [10, 55], [11, 95]], major: true },
+      { pts: [[0, 0], [-16, -10], [-42, -15], [-95, -20]] },
+      { pts: [[0, 0], [-13, 6], [-28, 15], [-75, 30]] }
+    ],
+    rivers: [{ n: 'Gidgee River', pts: [[-90, -34], [-62, -22], [-38, -14], [-13, -6], [-6, 1], [3, 5], [10, 4], [18.4, 6]], labelAt: [-50, -21] }],
+    places: [{ n: 'Cyclone shelter', p: [-3, -12] }],
+    events: [
+      {
+        id: 'ilse', hazard: 'cyclone', name: 'Tropical Cyclone Ilse', agency: 'Weather bureau',
+        notes: [
+          { t: 0, x: 'Ilse is a Category 4 cyclone heading south-west toward Gidgee Bay' },
+          { t: .32, x: 'Power out across Gidgee Bay and Palm Point' }
+        ],
+        at(t, sc) {
+          const p = cyPos(t), dc = Math.hypot(p[0], p[1]);
+          const geom = { type: 'circle', c: p, r: CY.core }, m = measure(geom);
+          const phase = dc <= CY.eye ? 'eye' : dc <= CY.core ? (t < CY.tc ? 'front' : 'back') : (t < CY.tc ? 'approach' : 'leaving');
+          const tier = phase === 'approach' || phase === 'leaving' ? 'watch' : 'emergency';
+          const w = cycloneWindAtUser(p);
+          const clockWhen = dist => hhmm(clockMin(sc, CY.tc - dist / cySpeed));
+          const windsArrive = clockWhen(CY.core), eyeArrive = clockWhen(CY.eye);
+          const windsReturnMin = Math.max(1, Math.round((CY.tc + CY.eye / cySpeed - t) * sc.span));
+          const copy = {
+            approach: {
+              warn: 'Cyclone warning', action: 'Prepare to shelter', countdown: `Destructive winds from about ${windsArrive}`,
+              status: `Severe Tropical Cyclone Ilse is heading straight for Gidgee Bay. Destructive winds are expected from about ${windsArrive}, and the eye is likely to pass over town around ${eyeArrive}.`,
+              todo: ['Finish securing your home now. Bring in or tie down anything loose', 'Fill vehicles and charge phones. Expect the power to go out', 'If you live in the storm tide zone, leave now', 'Choose your shelter room: the smallest, strongest room, away from windows']
+            },
+            front: {
+              warn: 'Cyclone emergency warning', action: 'Shelter now', countdown: `Eye expected about ${eyeArrive}`,
+              status: `Destructive winds are hitting Gidgee Bay. The eye is expected to pass over town around ${eyeArrive}. When it does, the wind will drop for a while. Stay inside.`,
+              todo: SHELTER_TODO
+            },
+            eye: {
+              warn: 'Eye of the cyclone', action: 'Stay inside. The calm is temporary', countdown: `Winds return in about ${windsReturnMin} min`,
+              status: `The eye of Cyclone Ilse is over Gidgee Bay. The wind has dropped and the sky may clear, but this is a short break. Destructive winds will return suddenly from the opposite direction in about ${windsReturnMin} minutes.`,
+              todo: ['Do not go outside or start cleaning up', 'Only make quick repairs that keep you inside the building', 'Be back in your shelter room well before the winds return', 'The wind will come from the opposite direction, so the other side of the house is now exposed'],
+              phaseAlert: { title: 'The eye is over your area', body: 'The calm is temporary. Destructive winds will return from the opposite direction. Stay inside.', sound: 'attention' }
+            },
+            back: {
+              warn: 'Cyclone emergency warning', action: 'Stay sheltered',
+              status: `The eye has passed. Destructive winds have returned, now from the ${w.from}.`,
+              todo: SHELTER_TODO,
+              phaseAlert: { title: 'Destructive winds have returned', body: `The wind is now from the ${w.from}. Stay in your shelter room.`, sound: 'siren' }
+            },
+            leaving: {
+              warn: 'Cyclone warning', action: 'Stay inside until the all clear',
+              status: 'Ilse is moving inland and the wind is easing. Fallen power lines, debris and flooding are still dangerous.',
+              todo: ['Stay inside until the authorities announce the all clear', 'Keep well away from fallen power lines and damaged buildings', 'Never drive, walk or ride through flood water', 'Check on neighbours once it is safe'],
+              phaseAlert: { title: 'Winds easing', body: 'Ilse is moving inland. Stay inside until the all clear.', sound: 'chime' }
+            }
+          }[phase];
+          const fp = cyPos(1), p0 = cyPos(0);
+          return {
+            tier, phase, geom, m, pin: p, ...copy,
+            facts: [['Category', '4 (severe)'], ['Wind at your area', w.calm ? 'Light, about 25 km/h' : `${w.speed} km/h from the ${w.from}`],
+              ['Centre', dc < 1 ? 'Over your area' : `${Math.round(dc)} km ${bearing16(p)} of your area`],
+              ['Moving', 'South-west at 15 km/h'], ['Eye', 'Calm centre about 14 km across']],
+            draw: (k, now) => {
+              let arms = '';
+              for (let a = 0; a < 3; a++) {
+                const pts = [];
+                for (let r = 12; r <= 78; r += 3) { const th = a * 2 * Math.PI / 3 - Math.log(r / 12) * 1.7; pts.push([r * Math.cos(th), r * Math.sin(th)]); }
+                arms += `<path class="cy-arm" d="${smoothPath(pts)}"/>`;
+              }
+              let dots = '';
+              for (let s = 0; s <= t + 1e-6; s += 1 / 8) { const q = cyPos(s); dots += `<circle class="track-dot" cx="${F(q[0])}" cy="${F(q[1])}" r="${F(3 * k)}" style="stroke-width:${F(1.5 * k)}"/>`; }
+              return `<path class="cy-past" d="M${F(p0[0])},${F(p0[1])}L${F(p[0])},${F(p[1])}"/><path class="track" d="M${F(p[0])},${F(p[1])}L${F(fp[0])},${F(fp[1])}"/>${dots}
+                <circle class="gale" cx="${F(p[0])}" cy="${F(p[1])}" r="${CY.gales}"/><circle class="destr" cx="${F(p[0])}" cy="${F(p[1])}" r="${CY.core}"/>
+                <g transform="translate(${F(p[0])},${F(p[1])})"><g class="cy-spin" style="${animDelay(now, 9000)}">${arms}</g><circle class="eyewall" r="11"/><circle class="eye" r="${CY.eye}"/></g>`;
+            },
+            overlay: (k) => {
+              const h = S.cell / 2, deg = Math.atan2(w.flow[1], w.flow[0]) * 180 / Math.PI;
+              const glyph = w.calm ? '<circle class="wb-calm" r="4.5"/>' : `<g transform="rotate(${F(deg)})"><path class="wb-arrow" d="M-8 0H7M2 -5l5 5-5 5"/></g>`;
+              return `<g transform="translate(${F(-h)},0) scale(${k})"><g transform="translate(-22,0)"><circle class="wb-bg${w.calm ? ' calm' : ''}" r="15"/>${glyph}</g>
+                  <text class="wb-label" x="-44" y="-2" text-anchor="end">${w.calm ? 'Calm' : w.speed + ' km/h'}</text><text class="wb-sub" x="-44" y="11" text-anchor="end">${w.calm ? 'eye overhead' : 'wind from the ' + w.from}</text></g>
+                <g transform="translate(${F(p[0])},${F(p[1] - CY.eye)}) scale(${k})"><text class="eye-label" text-anchor="middle" y="-5">EYE</text></g>`;
+            }
+          };
+        }
+      },
+      {
+        id: 'tide', hazard: 'coast', name: 'Storm tide', agency: 'Weather bureau',
+        notes: [{ t: 0, x: 'Storm tide warning issued for the Gidgee Bay foreshore' }],
+        at(t, sc) {
+          const pts = [];
+          for (let y = -80; y <= 80; y += 4) pts.push([sc.coastX(y) + 1.2, y]);
+          const geom = { type: 'line', pts, w: 2.4 }, m = measure(geom);
+          return {
+            tier: 'watch', geom, m, pin: m.pt, warn: 'Storm tide warning', action: 'Leave the storm tide zone',
+            status: 'The sea is expected to rise up to 1.5 m above the highest tide as Ilse crosses the coast. Low-lying streets near the beach will flood.',
+            todo: ['If you live in the storm tide evacuation zone, leave now', 'Move boats to safe moorings or out of the water', 'Stay away from the beach and the water’s edge'],
+            facts: [['Highest risk', 'Evening high tide, 19:40'], ['Expected', 'Up to 1.5 m above the highest tide']],
+            draw: () => `<path class="surf t-watch" d="${smoothPath(pts)}" stroke-width="2.4"/>`
+          };
+        }
+      },
+      {
+        id: 'rain', hazard: 'storm', name: 'Heavy rainfall', agency: 'Weather bureau',
+        notes: [{ t: 0, x: 'Severe weather warning issued for heavy rainfall' }],
+        at() {
+          return {
+            tier: 'watch', geom: { type: 'area' }, warn: 'Severe weather warning', action: 'Avoid all travel',
+            status: 'Heavy rain that may cause flash flooding is falling across the district as Ilse approaches.',
+            todo: ['Avoid all travel', 'Never drive, walk or ride through flood water', 'Keep away from creeks and storm drains'],
+            facts: [['Rainfall', '150–250 mm in 6 hours, locally 300 mm']]
+          };
+        }
+      }
+    ]
+  },
+
+  tsunami: {
+    name: 'Merrin Heads', region: 'South Coast, NSW', lat: -36.68, lon: 149.98, tz: 'AEDT',
+    story: 'Tuesday morning, offshore earthquake', day: 'Tue 1 Dec', seed: 41, dry: .05,
+    coastX: y => 3.5 + 2.5 * Math.sin(y / 11) + 1.2 * Math.sin(y / 4.3 + .7),
+    clockStart: 9 * 60 + 10, span: 60, t0: 0.05, playSecs: 50, fdr: null, fireBan: false, viewMin: 50,
+    towns: [
+      { n: 'Merrin Heads', p: [0, 0], major: true }, { n: 'Pelican Flat', p: [-3, -18] }, { n: 'Seacliff', p: [2, 17] },
+      { n: 'Black Range', p: [-26, -6] }, { n: 'Kooree', p: [-20, 20] }
+    ],
+    roads: [
+      { pts: [[1, -90], [0, -40], [-3, -18], [0, 0], [2, 17], [-1, 50], [-1, 90]], major: true },
+      { pts: [[0, 0], [-4, -2], [-26, -6], [-90, -12]] },
+      { pts: [[0, 0], [-8, 9], [-20, 20], [-70, 40]] }
+    ],
+    rivers: [{ n: 'Merrin River', pts: [[-80, 9], [-50, 7], [-26, 4], [-10, 3], [-2, 3.5], [5.5, 2.5]], labelAt: [-48, 3] }],
+    places: [],
+    events: [
+      {
+        id: 'quake', hazard: 'quake', name: 'Offshore earthquake', agency: 'National earthquake centre',
+        notes: [{ t: TS.quake, x: 'Magnitude 7.8 earthquake 43 km east-south-east of Merrin Heads' }, { t: TS.warn, x: 'Tsunami confirmed. Tsunami warning issued' }],
+        at(t) {
+          if (t < TS.quake) return null;
+          const confirmed = t >= TS.warn;
+          return {
+            tier: 'advice', geom: { type: 'area' }, pin: TS.epi, warn: 'Earthquake information',
+            action: confirmed ? 'Follow the tsunami warning' : 'Stay off the beach',
+            status: confirmed ? 'The earthquake has caused a tsunami. Follow the tsunami warning for your area.'
+              : 'A strong earthquake has been felt along the coast. Scientists are checking whether it has caused a tsunami.',
+            todo: ['If you are near the coast and felt strong or long shaking, go to higher ground now. Do not wait for a warning', 'Expect aftershocks and stay away from damaged buildings', 'Keep this app or local radio on for updates'],
+            facts: [['Magnitude', '7.8'], ['Depth', '12 km'], ['Location', '43 km ESE of Merrin Heads, offshore'], ['Time', '09:16']]
+          };
+        }
+      },
+      {
+        id: 'tsunami', hazard: 'tsunami', name: 'Tsunami', agency: 'Joint tsunami warning centre',
+        notes: [
+          { t: .3, x: 'Offshore sea level gauges confirm a tsunami heading for the coast' },
+          { t: .42, x: 'Water seen pulling back from the beach at Merrin Heads' }
+        ],
+        at(t, sc) {
+          if (t < TS.warn) return null;
+          const R = TS.speed * (t - TS.quake) * sc.span;
+          const coastPt = [sc.coastX(0), 0];
+          const dCoast = Math.hypot(TS.epi[0] - coastPt[0], TS.epi[1] - coastPt[1]);
+          const arriveMin = sc.clockStart + TS.quake * sc.span + dCoast / TS.speed;
+          const arrived = R >= dCoast;
+          const zone = tsunamiZone(sc);
+          const geom = arrived ? { type: 'poly', pts: zone } : { type: 'circle', c: TS.epi, r: R };
+          const m = measure(geom);
+          const minsLeft = Math.max(1, Math.ceil(arriveMin - clockMin(sc, t)));
+          return {
+            tier: 'emergency', phase: arrived ? 'arrived' : 'incoming', geom, m, pin: arrived ? coastPt : m.pt,
+            warn: 'Tsunami warning · land threat',
+            action: arrived ? 'Stay on high ground' : 'Go to higher ground now',
+            countdown: arrived ? 'Waves arriving now' : `First wave in ${minsLeft} min`,
+            status: arrived
+              ? 'Tsunami waves are hitting the coast. More waves will follow for many hours, and the first wave may not be the largest. Stay on high ground until the all clear.'
+              : `A tsunami is heading for the coast after a magnitude 7.8 earthquake offshore. The first wave is expected at Merrin Heads around ${hhmm(arriveMin)}. Low-lying areas will flood.`,
+            todo: arrived
+              ? ['Stay on high ground until the official all clear', 'More waves will come. The first wave may not be the largest', 'Stay away from the water, the river and the foreshore', 'Call 000 if your life is at risk']
+              : ['Go to higher ground now. Merrin Hill lookout is the closest safe place', 'Do not wait to see the wave and do not go to the beach to watch', 'If you cannot leave the zone, go to an upper floor of a strong multi-storey building', 'Take your phone, medication and warm clothes. Leave everything else'],
+            facts: [['Threat', 'Flooding of low-lying coastal land'], ['First wave', `About ${hhmm(arriveMin)} at Merrin Heads`],
+              ['Expected height', 'Up to 4 m at the shore, higher in narrow bays'], ['Source', 'M7.8 earthquake, 43 km ESE, 12 km deep'],
+              ['Higher ground', 'Merrin Hill lookout, 48 m above sea level']],
+            phaseAlert: arrived ? { title: 'Tsunami waves arriving', body: 'Low-lying areas are flooding. Stay on high ground. More waves will follow.', sound: 'siren' } : null,
+            draw: () => {
+              let rings = '';
+              for (let i = 4; i >= 0; i--) {
+                const r = R - i * 6;
+                if (r <= 0) continue;
+                const c = `cx="${TS.epi[0]}" cy="${TS.epi[1]}" r="${F(r)}"`;
+                rings += i === 0 ? `<circle class="tz-front-halo" ${c}/><circle class="tz-front" ${c}/>` : `<circle class="tz-ring" ${c} style="stroke-opacity:${F(.55 - i * .1)}"/>`;
+              }
+              return `<clipPath id="seaClip"><path d="${seaPath(sc)}"/></clipPath>
+                <path class="tz-zone${arrived ? ' flooded' : ''}" d="${smoothPath(zone, true)}"/>
+                <g clip-path="url(#seaClip)">${rings}</g>
+                <path class="route" d="${smoothPath(TS.route)}"/>`;
+            },
+            overlay: (k) => `<g transform="translate(${TS.safe[0]},${TS.safe[1]}) scale(${k})"><circle class="safe-bg" r="11"/><path class="safe-ic" d="M-5 3l5-6 5 6"/>
+              <text class="safe-label" x="-16" y="-2" text-anchor="end">Higher ground</text><text class="pin-sub" x="-16" y="11" text-anchor="end">Merrin Hill lookout · 48 m</text></g>`
+          };
+        }
+      }
+    ]
+  }
+};
+
+/* ---------- state ---------- */
+const S = {
+  key: 'bushfire', sc: null, t: 0, radius: 30, cell: 5, half: 40, k: .1,
+  filters: new Set(HAZARDS.map(h => h[0])), prev: {}, sel: null, playing: false, last: {}, sound: true
+};
+// Set when the presenter page wraps this app; it then plays the alert sounds itself.
+const host = { embedded: false };
+
+// Precompute when each event changes level or stage, for the update history and the timeline ticks.
+function buildTimelines(sc) {
+  if (sc.built) return;
+  for (const ev of sc.events) {
+    ev.changes = [];
+    let prevTier = null, prevPhase = null;
+    for (let i = 0; i <= 400; i++) {
+      const t = i / 400, s = ev.at(t, sc), tier = s ? s.tier : null, phase = s ? s.phase || null : null;
+      if (tier !== prevTier || phase !== prevPhase) {
+        if (tier) ev.changes.push({ t, tier, prevTier, phase, alert: phase !== prevPhase && s.phaseAlert ? s.phaseAlert.title : null });
+        prevTier = tier; prevPhase = phase;
+      }
+    }
+  }
+  sc.built = true;
+}
+
+/* ---------- terrain ---------- */
+function makeNoise(seed) {
+  const hash = (x, y) => {
+    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+  const vnoise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = ease(xf), v = ease(yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  return (x, y) => { let s = 0, amp = .5, f = 1; for (let o = 0; o < 5; o++) { s += amp * vnoise(x * f, y * f); amp *= .5; f *= 2.03; } return s; };
+}
+const hexRGB = h => { h = h.trim().replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+
+function renderTerrain() {
+  const sc = S.sc, css = getComputedStyle(document.documentElement), tok = n => hexRGB(css.getPropertyValue(n));
+  const lo = tok('--land-low'), hi = tok('--land-high'), dry = tok('--land-dry'), w0 = tok('--water'), w1 = tok('--water-deep');
+  const N = 640, R = 200, noise = makeNoise(sc.seed), H = new Float32Array(N * N);
+  const km = i => -R + (i + .5) / N * 2 * R;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = noise(km(i) / 26 + 40, km(j) / 26 + 40);
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(N, N), D = img.data;
+  for (let j = 0; j < N; j++) {
+    const y = km(j), cx = sc.coastX ? sc.coastX(y) : Infinity;
+    for (let i = 0; i < N; i++) {
+      const x = km(i), idx = j * N + i;
+      let c;
+      if (x > cx) c = mix(w0, w1, clamp((x - cx) / 30, 0, 1));
+      else {
+        const h = H[idx], e = clamp((h - .28) / .45, 0, 1);
+        c = mix(lo, hi, e);
+        if (sc.dry) c = mix(c, dry, sc.dry * (1 - e * .6));
+        const hx = H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)];
+        const hy = H[Math.min(N - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i];
+        const sh = clamp(.5 + (hx + hy) * 7, 0, 1), m = .84 + .32 * sh;
+        c = [c[0] * m, c[1] * m, c[2] * m];
+      }
+      const o = idx * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  $('#terrain').setAttribute('href', cv.toDataURL('image/png'));
+}
+
+/* ---------- view & static layers ---------- */
+const svg = $('#map');
+function setView() {
+  S.half = Math.max(S.radius * 1.28, S.sc.viewMin || 14);
+  svg.setAttribute('viewBox', `${-S.half} ${-S.half} ${S.half * 2} ${S.half * 2}`);
+  const r = svg.getBoundingClientRect();
+  S.k = (S.half * 2) / Math.max(1, Math.min(r.width, r.height));
+  const hatch = 7 * S.k, pat = $('#youHatch');
+  pat.setAttribute('width', hatch); pat.setAttribute('height', hatch);
+  $('#hatchBg').setAttribute('width', hatch); $('#hatchBg').setAttribute('height', hatch);
+  const ln = $('#hatchLine'); ln.setAttribute('y2', hatch); ln.setAttribute('stroke-width', 2.2 * S.k);
+  const target = 90 * S.k, nice = [1, 2, 5, 10, 20, 25, 50].reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a);
+  $('#scaleLabel').textContent = nice + ' km';
+  $('#scaleBar').style.width = (nice / S.k) + 'px';
+}
+
+function drawBase() {
+  const sc = S.sc, k = S.k;
+  let g = '';
+  for (let v = -200; v <= 200; v += 10) g += `M${v},-200V200M-200,${v}H200`;
+  $('#gGrid').innerHTML = `<path class="grid" d="${g}"/>`;
+
+  let b = '';
+  if (sc.coastX) { const pts = []; for (let y = -200; y <= 200; y += 2) pts.push([sc.coastX(y), y]); b += `<path class="coastline" d="${smoothPath(pts)}"/>`; }
+  sc.rivers.forEach(r => { b += `<path class="river" d="${smoothPath(r.pts)}"/>`; });
+  const roads = [...sc.roads].sort((a, c) => (a.major ? 1 : 0) - (c.major ? 1 : 0));
+  roads.forEach(r => { b += `<path class="road-c${r.major ? ' major' : ''}" d="${smoothPath(r.pts)}"/>`; });
+  roads.forEach(r => { b += `<path class="road${r.major ? ' major' : ''}" d="${smoothPath(r.pts)}"/>`; });
+  $('#gBase').innerHTML = b;
+
+  // Rings: dim everything outside the alert radius so the personal area reads first.
+  const R = S.radius, big = 400;
+  let rings = `<path class="outside-mask" d="M${-big},${-big}H${big}V${big}H${-big}Z M${R},0A${R},${R} 0 1,0 ${-R},0A${R},${R} 0 1,0 ${R},0Z"/>`;
+  for (let r = 10; r < R; r += 10) rings += `<circle class="ring" r="${r}"/>`;
+  rings += `<circle class="ring-main" r="${R}"/>`;
+  const ringLabel = (r, main) => {
+    const a = 40 * Math.PI / 180, x = r * Math.sin(a), y = -r * Math.cos(a);
+    return `<g transform="translate(${F(x)},${F(y)}) scale(${k})"><text class="ring-label${main ? ' main' : ''}" x="5" y="-4">${main ? `${r} km · alert radius` : `${r} km`}</text></g>`;
+  };
+  for (let r = 10; r < R; r += 10) rings += ringLabel(r, false);
+  rings += ringLabel(R, true);
+  $('#gRings').innerHTML = rings;
+
+  const c = S.cell, h = c / 2;
+  $('#gYou').innerHTML = `<rect class="you-cell" x="${-h}" y="${-h}" width="${c}" height="${c}"/>
+    <g transform="translate(0,${h}) scale(${k})"><text class="you-label" text-anchor="middle" y="16">YOUR AREA</text></g>`;
+
+  let towns = '';
+  sc.rivers.forEach(r => { if (r.labelAt) towns += `<g transform="translate(${r.labelAt[0]},${r.labelAt[1]}) scale(${k})"><text class="river-label">${r.n}</text></g>`; });
+  sc.towns.forEach(t => {
+    if (t.major) towns += `<g transform="translate(0,${-h}) scale(${k})"><text class="town major" text-anchor="middle" y="-9">${t.n}</text></g>`;
+    else towns += `<g transform="translate(${t.p[0]},${t.p[1]}) scale(${k})"><circle class="town-dot" r="3.5"/><text class="town" x="7" y="4">${t.n}</text></g>`;
+  });
+  sc.places.forEach(p => {
+    towns += `<g transform="translate(${p.p[0]},${p.p[1]}) scale(${k})"><rect class="evac-box" x="-7" y="-7" width="14" height="14" rx="3"/><path class="evac-plus" d="M0 -3.5V3.5M-3.5 0H3.5"/><text class="evac-label" x="11" y="4">${p.n}</text></g>`;
+  });
+  $('#gTowns').innerHTML = towns;
+}
+
+/* ---------- dynamic render ---------- */
+function distText(m) {
+  if (m.area) return 'Whole district';
+  if (m.covers) return 'Over your area';
+  const dir = m.pt ? bearing16(m.pt) : '';
+  return m.d < 1 ? `Under 1 km ${dir}` : `${Math.round(m.d)} km ${dir}`;
+}
+// Most severe first; at the same level, a hazard with a location beats a district-wide one, then the nearest wins.
+const byPriority = (a, b) => (TIER_RANK[b.s.tier] - TIER_RANK[a.s.tier]) || ((a.m.area ? 1 : 0) - (b.m.area ? 1 : 0)) || (a.m.d - b.m.d);
+
+function collect() {
+  const sc = S.sc, items = [];
+  for (const ev of sc.events) {
+    const s = ev.at(S.t, sc);
+    if (!s) continue;
+    const m = s.m || measure(s.geom);
+    items.push({ ev, s, m, inR: m.d <= S.radius, shown: S.filters.has(ev.hazard) });
+  }
+  return items;
+}
+
+function setHTML(el, html, key) {
+  if (S.last[key] === html) return;
+  S.last[key] = html; el.innerHTML = html;
+}
+
+// mode: 'silent' (no notifications), 'scrub' (notifications without sound) or 'play' (notifications with sound).
+function render(mode = 'silent') {
+  const sc = S.sc, items = collect(), now = performance.now();
+
+  if (mode !== 'silent') {
+    for (const it of items) {
+      if (!it.shown || !it.inR) continue;
+      const p = S.prev[it.ev.id];
+      if (!p || !p.inR) notify(it, 'new', mode);
+      else if (TIER_RANK[it.s.tier] > TIER_RANK[p.tier]) notify(it, 'up', mode);
+      else if (it.s.phase !== p.phase && it.s.phaseAlert) notify(it, 'phase', mode);
+    }
+  }
+  S.prev = {};
+  items.forEach(it => { S.prev[it.ev.id] = { tier: it.s.tier, phase: it.s.phase, inR: it.inR }; });
+
+  let hz = '', pins = '';
+  for (const it of items) {
+    if (!it.shown) continue;
+    const far = it.inR ? '' : ' far';
+    if (it.s.draw) hz += `<g class="hz${far}" data-id="${it.ev.id}">${it.s.draw(S.k, now)}</g>`;
+    if (it.s.overlay) pins += `<g class="${far}" data-id="${it.ev.id}">${it.s.overlay(S.k, now)}</g>`;
+  }
+  for (const it of items) {
+    const p = it.s.pin;
+    if (!it.shown || !p) continue;
+    const far = it.inR ? '' : ' far', sel = S.sel === it.ev.id;
+    const pulse = it.s.tier === 'emergency' && it.inR ? `<circle class="pin-pulse" r="12" style="${animDelay(now, 1600)}"/>` : '';
+    const sub = it.m.area ? TIER_NAME[it.s.tier] : `${TIER_NAME[it.s.tier]} · ${distText(it.m)}`;
+    pins += `<g class="pin t-${it.s.tier}${far}${sel ? ' sel' : ''}" data-id="${it.ev.id}" transform="translate(${F(p[0])},${F(p[1])}) scale(${S.k})">
+      ${pulse}<circle class="pin-bg" r="${sel ? 15 : 12.5}"/><g class="pin-ic" transform="translate(-8,-8) scale(.667)">${ICON_PATHS[it.ev.hazard]}</g>
+      <text class="pin-label" x="${sel ? 20 : 17}" y="-1">${it.ev.name}</text><text class="pin-sub" x="${sel ? 20 : 17}" y="12">${sub}</text></g>`;
+  }
+  $('#gHaz').innerHTML = hz;
+  $('#gPins').innerHTML = pins;
+
+  // Area-wide warnings have no shape, so they sit as chips on the map.
+  setHTML($('#areaChips'), items.filter(it => it.shown && it.m.area).sort(byPriority)
+    .map(it => `<button type="button" class="areachip t-${it.s.tier}" data-id="${it.ev.id}">${icon(it.ev.hazard)}${it.ev.name} · whole district</button>`).join(''), 'chips');
+
+  renderBanner(items);
+  renderList(items);
+  if (S.sel) renderDetail(items);
+
+  const clock = hhmm(clockMin(sc, S.t));
+  $('#clock').textContent = `${sc.day} · ${clock} ${sc.tz}`;
+  $('#tlTime').textContent = `${clock} ${sc.tz}`;
+  $('#scrub').value = Math.round(S.t * 1000);
+  postState();
+}
+
+function renderBanner(items) {
+  const top = items.filter(i => i.shown && i.inR).sort(byPriority);
+  const b = $('#banner');
+  if (!top.length) {
+    b.className = 'banner t-clear'; b.dataset.id = '';
+    setHTML(b, `<span class="b-ic">${icon('check')}</span><span class="b-txt"><span class="b-tier">All clear</span><span class="b-name">No warnings within ${S.radius} km of your area</span></span><span class="b-more">We’ll alert you if that changes</span>`, 'banner');
+    return;
+  }
+  const it = top[0], more = top.length - 1;
+  b.className = 'banner t-' + it.s.tier; b.dataset.id = it.ev.id;
+  setHTML(b, `<span class="b-ic">${icon(it.ev.hazard)}</span>
+    <span class="b-txt"><span class="b-tier">${TIER_NAME[it.s.tier]}</span><span class="b-name">${it.ev.name} · ${distText(it.m)}</span></span>
+    <span class="b-act">${it.s.action}</span>${it.s.countdown ? `<span class="b-count">${it.s.countdown}</span>` : ''}
+    <span class="b-more">${more ? `+${more} more · ` : ''}Details →</span>`, 'banner');
+}
+
+function itemHTML(it) {
+  return `<li><button type="button" class="alert${it.inR ? '' : ' far'}" data-id="${it.ev.id}">
+    <span class="a-ic">${icon(it.ev.hazard)}</span>
+    <span class="a-main"><span class="a-name">${it.ev.name}</span>
+      <span class="a-meta"><span class="tier-chip t-${it.s.tier}">${TIER_NAME[it.s.tier]}</span><span class="mono">${distText(it.m)}</span></span>
+      <span class="a-act">${it.s.action}</span></span>
+    <span class="a-go">${icon('chev')}</span></button></li>`;
+}
+
+function renderList(items) {
+  const shown = items.filter(i => i.shown);
+  const inR = shown.filter(i => i.inR).sort(byPriority), out = shown.filter(i => !i.inR).sort(byPriority);
+  $('#listTitle').textContent = `Within ${S.radius} km of your area`;
+  $('#count').textContent = inR.length === 1 ? '1 warning' : `${inR.length} warnings`;
+  setHTML($('#alertList'), inR.length ? inR.map(itemHTML).join('')
+    : `<li class="empty">${icon('check')}<span>Nothing within ${S.radius} km right now. You’ll get a notification if a warning starts nearby.</span></li>`, 'list');
+  $('#outsideHead').textContent = out.length ? 'Further away · no notifications' : '';
+  setHTML($('#outsideList'), out.map(itemHTML).join(''), 'outside');
+  const hidden = items.length - shown.length;
+  $('#hiddenNote').textContent = hidden ? `${hidden} warning${hidden > 1 ? 's' : ''} hidden by your “Alert me about” choices.` : '';
+}
+
+function changeText(c) {
+  if (!c.prevTier) return `${TIER_NAME[c.tier]} issued`;
+  if (TIER_RANK[c.tier] > TIER_RANK[c.prevTier]) return `Upgraded to ${TIER_NAME[c.tier]}`;
+  if (TIER_RANK[c.tier] < TIER_RANK[c.prevTier]) return `Downgraded to ${TIER_NAME[c.tier]}${c.alert ? `: ${c.alert.toLowerCase()}` : ''}`;
+  return c.alert;
+}
+function updatesFor(ev, t, sc) {
+  return [
+    ...(ev.notes || []).map(n => ({ t: n.t, text: n.x })),
+    ...ev.changes.map(c => ({ t: c.t, up: true, text: changeText(c) })).filter(u => u.text)
+  ].filter(u => u.t <= t + 1e-6)
+    .sort((a, b) => b.t - a.t || (b.up ? 1 : 0) - (a.up ? 1 : 0))
+    .map(u => ({ ...u, time: hhmm(clockMin(sc, u.t)) }));
+}
+
+function renderDetail(items) {
+  const it = items.find(i => i.ev.id === S.sel && i.shown);
+  if (!it) { closeDetail(); return; }
+  const { ev, s, m } = it, sc = S.sc, ups = updatesFor(ev, S.t, sc);
+  const html = `<button type="button" class="back" id="back">${icon('back')} All warnings</button>
+    <div class="d-head t-${s.tier}"><div class="d-tier"><span>${TIER_NAME[s.tier]}</span><span class="d-warn">${s.warn || ''}</span></div>
+      <div class="d-act">${s.action}</div>${s.countdown ? `<div class="d-count">${s.countdown}</div>` : ''}</div>
+    <h2 class="d-name">${icon(ev.hazard)}${ev.name}</h2>
+    <div class="d-dist"><span class="mono">${distText(m)}</span>${m.area || m.covers ? '' : ' of your area'} · Updated ${ups[0] ? ups[0].time : hhmm(clockMin(sc, S.t))}</div>
+    ${it.inR ? '' : `<div class="d-far">Outside your ${S.radius} km alert radius, so you won’t be notified unless it moves closer.</div>`}
+    <p class="d-status">${s.status}</p>
+    <dl class="facts">${s.facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <h3 class="d-h3">What you should do</h3>
+    <ul class="todo">${s.todo.map(x => `<li>${x}</li>`).join('')}</ul>
+    <h3 class="d-h3">Updates</h3>
+    <ol class="updates">${ups.map(u => `<li><time>${u.time}</time><span class="${u.up ? 'up' : ''}">${u.text}</span></li>`).join('')}</ol>
+    <p class="d-src">Source: ${ev.agency}. All warnings on this page are simulated for the demo.</p>`;
+  setHTML($('#detailView'), html, 'detail');
+}
+
+function openDetail(id) {
+  S.sel = id; S.last.detail = null;
+  $('#listView').hidden = true; $('#detailView').hidden = false;
+  render();
+  $('#side').scrollTop = 0;
+  if (window.matchMedia('(max-width: 979px)').matches) $('#side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeDetail() {
+  S.sel = null;
+  $('#listView').hidden = false; $('#detailView').hidden = true;
+  render();
+}
+
+/* ---------- notifications ---------- */
+function notify(it, kind, mode) {
+  const alertCopy = kind === 'phase' ? it.s.phaseAlert : null;
+  const sound = alertCopy ? alertCopy.sound : TIER_SOUND[it.s.tier];
+  const box = $('#toasts'), el = document.createElement('button');
+  const where = it.m.area ? 'Across your district.' : it.m.covers ? 'Over your area.' : `${distText(it.m)} of your area.`;
+  const label = { new: 'New', up: 'Upgraded', phase: 'Update' }[kind];
+  const title = alertCopy ? alertCopy.title : `${TIER_NAME[it.s.tier]}: ${it.ev.name}`;
+  const body = alertCopy ? alertCopy.body : `${where} ${it.s.action}.`;
+  el.type = 'button'; el.className = 'toast t-' + it.s.tier;
+  el.innerHTML = `<span class="toast-app">${icon('logo')} Nearwatch · now</span>
+    <span class="toast-title"><em>${label}</em>${title}</span><span class="toast-body">${body}</span>`;
+  el.addEventListener('click', () => { openDetail(it.ev.id); el.remove(); });
+  box.prepend(el);
+  while (box.children.length > 3) box.lastElementChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 9000);
+
+  if (mode !== 'play') return;
+  if (host.embedded) tell({ type: 'alert', sound, tier: it.s.tier, title });
+  else if (S.sound && window.NearwatchSounds) window.NearwatchSounds.play(sound);
+}
+
+/* ---------- controls ---------- */
+function renderFDR() {
+  const sc = S.sc, el = $('#fdr');
+  if (sc.fdr == null) { el.hidden = true; return; }
+  el.hidden = false;
+  const levels = ['Moderate', 'High', 'Extreme', 'Catastrophic'];
+  const msgs = ['Plan and prepare.', 'Be ready to act.', 'Take action now to protect life and property.', 'For your survival, leave bushfire risk areas.'];
+  const cx = 52, cy = 52, r0 = 30, r1 = 46, P = (a, r) => [F(cx + r * Math.cos(a)), F(cy - r * Math.sin(a))];
+  let segs = '';
+  for (let i = 0; i < 4; i++) {
+    const a0 = Math.PI - i * Math.PI / 4 - .02, a1 = Math.PI - (i + 1) * Math.PI / 4 + .02;
+    segs += `<path d="M${P(a0, r1)}A${r1},${r1} 0 0 1 ${P(a1, r1)}L${P(a1, r0)}A${r0},${r0} 0 0 0 ${P(a0, r0)}Z" fill="var(--fdr-${i + 1})" opacity="${i + 1 === sc.fdr ? 1 : .35}"/>`;
+  }
+  const na = Math.PI - (sc.fdr - .5) * Math.PI / 4;
+  const needle = `<path d="M${P(na + .09, 6)}L${P(na, r1 - 2)}L${P(na - .09, 6)}Z" fill="var(--fg)"/><circle cx="${cx}" cy="${cy}" r="5" fill="var(--fg)"/>`;
+  el.innerHTML = `<svg viewBox="0 0 104 60" role="img" aria-label="Fire danger rating gauge showing ${levels[sc.fdr - 1]}">${segs}${needle}</svg>
+    <div><div class="eyebrow">Fire danger rating · today</div><div class="fdr-level l-${sc.fdr}">${levels[sc.fdr - 1]}</div>
+    <div class="fdr-msg">${msgs[sc.fdr - 1]}</div>${sc.fireBan ? '<span class="tfb">Total fire ban in force</span>' : ''}</div>`;
+}
+
+function renderPrivacy() {
+  const sc = S.sc, dLat = S.cell / 111, dLon = S.cell / (111 * Math.cos(sc.lat * Math.PI / 180));
+  const lat = Math.round(sc.lat / dLat) * dLat, lon = Math.round(sc.lon / dLon) * dLon;
+  $('#cellCode').textContent = `${Math.abs(lat).toFixed(2)}°S ${lon.toFixed(2)}°E ± ${S.cell / 2} km`;
+  document.querySelectorAll('#prec button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.cell === S.cell)));
+}
+
+function renderChips() {
+  $('#chips').innerHTML = HAZARDS.map(([id, label]) =>
+    `<button type="button" class="chip" data-hz="${id}" aria-pressed="${S.filters.has(id)}">${icon(id)}${label}</button>`).join('');
+}
+
+function renderTicks() {
+  const sc = S.sc;
+  $('#tlTicks').innerHTML = sc.events.flatMap(ev => ev.changes.filter(c => c.t > 0).map(c => {
+    const stageOnly = c.prevTier === c.tier;
+    return `<i class="t-${c.tier}${stageOnly ? ' ph' : ''}" style="left:${(c.t * 100).toFixed(2)}%" title="${hhmm(clockMin(sc, c.t))} · ${ev.name}: ${changeText(c) || TIER_NAME[c.tier]}"></i>`;
+  })).join('');
+  $('#tlStart').textContent = hhmm(sc.clockStart);
+  $('#tlEnd').textContent = hhmm(sc.clockStart + sc.span);
+  $('#tlLabel').innerHTML = `<b>Replay</b> · ${sc.story}`;
+}
+
+function setSoundIcon() {
+  const b = $('#snd');
+  b.innerHTML = icon(S.sound ? 'sound' : 'mute');
+  b.setAttribute('aria-pressed', String(S.sound));
+  b.setAttribute('aria-label', S.sound ? 'Alert sounds on' : 'Alert sounds off');
+}
+function setPlayIcon() {
+  const b = $('#play');
+  b.innerHTML = icon(S.playing ? 'pause' : S.t >= 1 ? 'replay' : 'play');
+  b.setAttribute('aria-label', S.playing ? 'Pause the scenario' : 'Play the scenario');
+}
+
+let rafId = 0, lastTs = 0;
+function tick(ts) {
+  if (!S.playing) return;
+  const dt = lastTs ? Math.min(ts - lastTs, 250) : 16; lastTs = ts;
+  S.t = Math.min(1, S.t + dt / (S.sc.playSecs * 1000));
+  render('play');
+  if (S.t >= 1) { S.playing = false; setPlayIcon(); postState(); return; }
+  rafId = requestAnimationFrame(tick);
+}
+function play() {
+  if (S.playing) return;
+  if (S.t >= 1) { S.t = S.sc.t0; render(); }
+  S.playing = true; lastTs = 0; setPlayIcon(); postState();
+  rafId = requestAnimationFrame(tick);
+}
+function pause() {
+  if (!S.playing) return;
+  S.playing = false; cancelAnimationFrame(rafId); setPlayIcon(); postState();
+}
+function seek(t) {
+  pause();
+  S.t = clamp(t, 0, 1);
+  render();
+}
+
+function setScenario(key) {
+  if (!SCENARIOS[key]) return;
+  pause();
+  S.key = key; S.sc = SCENARIOS[key]; S.t = S.sc.t0; S.prev = {}; S.last = {};
+  buildTimelines(S.sc);
+  $('#area').value = key;
+  $('#locName').textContent = S.sc.name;
+  $('#locRegion').textContent = S.sc.region;
+  $('#toasts').innerHTML = '';
+  if (S.sel) { S.sel = null; $('#listView').hidden = false; $('#detailView').hidden = true; }
+  renderTerrain(); renderFDR(); renderPrivacy(); renderTicks();
+  setView(); drawBase(); render(); setPlayIcon();
+  postMarks();
+}
+
+/* ---------- presenter page messaging ---------- */
+function tell(msg) {
+  if (window.parent === window) return;
+  try { window.parent.postMessage({ nw: 1, ...msg }, '*'); } catch (e) { /* the host page may refuse messages */ }
+}
+function postState() {
+  if (!host.embedded || !S.sc) return;
+  tell({ type: 'state', key: S.key, t: S.t, playing: S.playing, clock: `${hhmm(clockMin(S.sc, S.t))} ${S.sc.tz}` });
+}
+// Key moments for the presenter's notes: every change of level or stage, plus when each event first comes inside the alert radius.
+function postMarks() {
+  if (!host.embedded) return;
+  const sc = S.sc, marks = [], clockAt = t => hhmm(clockMin(sc, t));
+  for (const ev of sc.events) {
+    ev.changes.forEach(c => marks.push({ ev: ev.id, kind: 'change', t: c.t, tier: c.tier, phase: c.phase, first: !c.prevTier, clock: clockAt(c.t) }));
+    let wasInside = false;
+    for (let i = 0; i <= 400; i++) {
+      const t = i / 400, s = ev.at(t, sc);
+      const inside = Boolean(s) && (s.m || measure(s.geom)).d <= S.radius;
+      if (inside && !wasInside && i > 0) marks.push({ ev: ev.id, kind: 'enter', t, clock: clockAt(t) });
+      wasInside = inside;
+    }
+  }
+  tell({ type: 'marks', key: S.key, t0: sc.t0, start: clockAt(0), end: clockAt(1), tz: sc.tz, marks });
+}
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (e.source !== window.parent || !d || d.nw !== 1) return;
+  switch (d.type) {
+    case 'hello':
+      host.embedded = true; $('#snd').hidden = true;
+      postMarks(); postState();
+      break;
+    case 'load':
+      if (d.key !== S.key) setScenario(d.key); else { postMarks(); postState(); }
+      break;
+    case 'seek': {
+      // A lead-in starts playback a few seconds before the moment so the alert fires on screen.
+      const lead = d.lead ? 3.5 / S.sc.playSecs : 0;
+      seek(d.t - lead);
+      if (d.play) play();
+      break;
+    }
+    case 'play': play(); break;
+    case 'pause': pause(); break;
+    case 'theme':
+      if (d.theme) document.documentElement.setAttribute('data-theme', d.theme);
+      else document.documentElement.removeAttribute('data-theme');
+      break;
+  }
+});
+
+/* ---------- events ---------- */
+$('#area').addEventListener('change', e => { setScenario(e.target.value); tell({ type: 'scenario', key: S.key }); });
+$('#radius').addEventListener('input', e => {
+  S.radius = +e.target.value; $('#radiusOut').textContent = S.radius + ' km';
+  setView(); drawBase(); render(); postMarks();
+});
+$('#prec').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.cell = +b.dataset.cell; renderPrivacy(); drawBase(); render();
+});
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const id = b.dataset.hz;
+  if (S.filters.has(id)) S.filters.delete(id); else S.filters.add(id);
+  b.setAttribute('aria-pressed', String(S.filters.has(id)));
+  render();
+});
+$('#scrub').addEventListener('input', e => {
+  const t = +e.target.value / 1000, forward = t > S.t;
+  pause(); S.t = t; render(forward ? 'scrub' : 'silent');
+});
+$('#play').addEventListener('click', () => {
+  if (!host.embedded && window.NearwatchSounds) window.NearwatchSounds.unlock();
+  if (S.playing) pause(); else play();
+});
+$('#snd').addEventListener('click', () => {
+  S.sound = !S.sound; setSoundIcon();
+  if (S.sound && window.NearwatchSounds) { window.NearwatchSounds.unlock(); window.NearwatchSounds.play('ping'); }
+});
+$('#side').addEventListener('click', e => {
+  if (e.target.closest('#back')) { closeDetail(); return; }
+  const a = e.target.closest('.alert'); if (a) openDetail(a.dataset.id);
+});
+$('#banner').addEventListener('click', () => { const id = $('#banner').dataset.id; if (id) openDetail(id); });
+$('#areaChips').addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (c) openDetail(c.dataset.id); });
+svg.addEventListener('click', e => { const g = e.target.closest('[data-id]'); if (g) openDetail(g.dataset.id); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel) closeDetail(); });
+
+new ResizeObserver(() => { if (S.sc) { setView(); drawBase(); render(); } }).observe($('#mapwrap'));
+const retheme = () => { if (S.sc) renderTerrain(); };
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+$('#radiusOut').textContent = S.radius + ' km';
+renderChips();
+setSoundIcon();
+setScenario('bushfire');
+tell({ type: 'ready' });
+})();
+</script>
+</body>
+</html>
